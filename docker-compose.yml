@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:15-alpine
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    # La base de datos NO expone puerto al host por seguridad (solo red interna)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    # # IA: '--scale web=2' colisiona si web fija container_name o puerto 8000:8000 ->
+    # Solución manual: Omitir container_name y parametrizar WEB_PORTS (8000:8000 base / 8000-8005:8000 al escalar).
+    ports:
+      - "${WEB_PORTS:-8000:8000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - gateway_net
+      - internal_net
+    restart: unless-stopped
+
+networks:
+  internal_net:
+    driver: bridge
+    internal: true
+  gateway_net:
+    driver: bridge
+
+volumes:
+  postgres_data:

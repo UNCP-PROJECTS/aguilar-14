@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}Consola Microservicio &bull; Product Service UNCP FIS{% endblock %}
+
+{% block extra_head %}
+<style>
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    .kpi-card {
+        background: var(--white);
+        border: 1px solid var(--slate-200);
+        border-left: 4px solid var(--uncp-navy);
+        border-radius: 7px;
+        padding: 14px 16px;
+    }
+    .kpi-card.green { border-left-color: var(--uncp-green); }
+    .kpi-card.blue { border-left-color: var(--uncp-blue); }
+    .kpi-card.gold { border-left-color: var(--uncp-gold); }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--slate-600); text-transform: uppercase; }
+    .kpi-value { font-size: 20px; font-weight: 800; color: var(--slate-900); margin-top: 3px; word-break: break-word; }
+    .kpi-sub { font-size: 11.5px; color: var(--slate-600); margin-top: 3px; }
+    .split-grid {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr;
+        gap: 18px;
+        align-items: start;
+    }
+    .split-grid > *, .kpi-grid > * {
+        min-width: 0;
+    }
+    .toolbar-row {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr auto;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding: 12px;
+        background: var(--slate-100);
+        border: 1px solid var(--slate-200);
+        border-radius: 6px;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--slate-800);
+        margin-bottom: 4px;
+    }
+    .json-viewer {
+        font-family: Consolas, "Courier New", monospace;
+        font-size: 11.5px;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 12px;
+        border-radius: 6px;
+        max-height: 420px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .status-banner {
+        padding: 10px 14px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        display: none;
+    }
+    .status-ok { background: var(--success-bg); color: var(--success-solid); border: 1px solid var(--success-border); }
+    .status-err { background: var(--danger-bg); color: var(--danger-solid); border: 1px solid var(--danger-border); }
+    @media (max-width: 980px) {
+        .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        .split-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+        .kpi-grid { grid-template-columns: 1fr; }
+        .toolbar-row, .form-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="Indicadores de salud y catálogo">
+    <div class="kpi-card green">
+        <div class="kpi-label">Estado /health/</div>
+        <div class="kpi-value" id="kpiHealth">Verificando...</div>
+        <div class="kpi-sub" id="kpiDbInfo">Motor: {{ db_engine }}</div>
+    </div>
+    <div class="kpi-card blue">
+        <div class="kpi-label">Contenedor / Hostname</div>
+        <div class="kpi-value" id="kpiHost">{{ container_host }}</div>
+        <div class="kpi-sub" id="kpiRuntime">Usuario: cargando...</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Productos Activos</div>
+        <div class="kpi-value" id="kpiProductos">-</div>
+        <div class="kpi-sub" id="kpiUnidades">Unidades totales: -</div>
+    </div>
+    <div class="kpi-card gold">
+        <div class="kpi-label">Valor Inventario</div>
+        <div class="kpi-value" id="kpiValor">S/ -</div>
+        <div class="kpi-sub">{{ service_name }} v{{ service_version }}</div>
+    </div>
+</section>
+
+<div class="split-grid">
+    <section class="card" aria-labelledby="titulo-catalogo">
+        <div class="card-header">
+            <h1 class="card-title" id="titulo-catalogo">Catálogo Product Service (<span id="totalBadge">0</span>)</h1>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshAll">Actualizar Todo</button>
+        </div>
+
+        <div class="toolbar-row">
+            <input type="text" id="inputSearch" class="form-input" placeholder="Buscar producto o categoría..." aria-label="Buscar producto">
+            <select id="selectCategoria" class="form-select" aria-label="Filtrar por categoría">
+                <option value="">Todas las categorías</option>
+                <option value="Redes">Redes</option>
+                <option value="Infraestructura">Infraestructura</option>
+                <option value="Almacenamiento">Almacenamiento</option>
+                <option value="Energia">Energia</option>
+                <option value="Software">Software</option>
+                <option value="Perifericos">Perifericos</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnFiltrar">Consultar API</button>
+        </div>
+
+        <div id="catalogBanner" class="status-banner" role="alert"></div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="productsBody">
+                    <tr><td colspan="6">Cargando catálogo desde /api/products/...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div>
+        <section class="card" aria-labelledby="titulo-crear">
+            <div class="card-header">
+                <h2 class="card-title" id="titulo-crear">Registrar Producto (POST /api/products/)</h2>
+            </div>
+            <form id="productForm">
+                <div style="margin-bottom: 10px;">
+                    <label class="field-label" for="prodNombre">Nombre del Producto</label>
+                    <input type="text" id="prodNombre" class="form-input" placeholder="Ej. Firewall Fortinet FortiGate 60F" required>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <label class="field-label" for="prodPrecio">Precio (S/)</label>
+                        <input type="number" step="0.01" id="prodPrecio" class="form-input" placeholder="1450.00" required>
+                    </div>
+                    <div>
+                        <label class="field-label" for="prodStock">Stock</label>
+                        <input type="number" id="prodStock" class="form-input" value="5" min="0" required>
+                    </div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <label class="field-label" for="prodCategoria">Categoría</label>
+                    <input type="text" id="prodCategoria" class="form-input" placeholder="Ej. Redes" required>
+                </div>
+                <button type="submit" class="btn btn-blue" style="width: 100%;" id="btnCrearProducto">Guardar en Base de Datos</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-sonda">
+            <div class="card-header">
+                <h2 class="card-title" id="titulo-sonda">Sonda JSON en Vivo (/health/)</h2>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCheckHealth">Probar /health/</button>
+            </div>
+            <pre class="json-viewer" id="healthJsonViewer">{ "status": "pendiente" }</pre>
+        </section>
+    </div>
+</div>
+
+<script>
+const productsBody = document.getElementById('productsBody');
+const catalogBanner = document.getElementById('catalogBanner');
+const healthJsonViewer = document.getElementById('healthJsonViewer');
+
+function showBanner(msg, isOk) {
+    catalogBanner.textContent = msg;
+    catalogBanner.className = 'status-banner ' + (isOk ? 'status-ok' : 'status-err');
+    catalogBanner.style.display = 'block';
+}
+
+async function fetchHealth() {
+    try {
+        const res = await fetch('/health/');
+        const data = await res.json();
+        healthJsonViewer.textContent = JSON.stringify(data, null, 2);
+        document.getElementById('kpiHealth').textContent = data.status === 'healthy' ? 'HEALTHY (200)' : 'UNHEALTHY (503)';
+        document.getElementById('kpiDbInfo').textContent = `DB: ${data.database.vendor} (${data.database.latency_ms} ms)`;
+        document.getElementById('kpiHost').textContent = data.runtime.container_host;
+        const userLabel = data.runtime.is_non_root ? `${data.runtime.user} (no-root uid=${data.runtime.uid})` : data.runtime.user;
+        document.getElementById('kpiRuntime').textContent = `${data.runtime.wsgi_server} | ${userLabel}`;
+    } catch (err) {
+        document.getElementById('kpiHealth').textContent = 'ERROR RED';
+        healthJsonViewer.textContent = JSON.stringify({ error: err.message }, null, 2);
+    }
+}
+
+async function fetchSummary() {
+    try {
+        const res = await fetch('/api/products/resumen/');
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('kpiProductos').textContent = `${data.productos_activos} / ${data.total_productos}`;
+        document.getElementById('kpiUnidades').textContent = `Unidades totales: ${data.unidades_totales}`;
+        document.getElementById('kpiValor').textContent = `S/ ${data.valor_inventario_total}`;
+    } catch (_) {}
+}
+
+async function fetchProducts() {
+    const search = document.getElementById('inputSearch').value.trim();
+    const categoria = document.getElementById('selectCategoria').value;
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (categoria) params.set('categoria', categoria);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    try {
+        const res = await fetch(`/api/products/${qs}`);
+        const items = await res.json();
+        document.getElementById('totalBadge').textContent = items.length;
+        if (!items.length) {
+            productsBody.innerHTML = '<tr><td colspan="6">Sin productos coincidentes para el filtro aplicado.</td></tr>';
+            return;
+        }
+        productsBody.innerHTML = items.map(p => {
+            const badgeCls = p.estado_stock === 'DISPONIBLE' ? 'badge-success' : (p.estado_stock === 'BAJO' ? 'badge-warning' : 'badge-danger');
+            return `
+                <tr>
+                    <td>#${p.id}</td>
+                    <td><strong>${p.nombre}</strong></td>
+                    <td><span class="badge badge-navy">${p.categoria}</span></td>
+                    <td>S/ ${p.precio}</td>
+                    <td><span class="badge ${badgeCls}">${p.stock} (${p.estado_stock})</span></td>
+                    <td>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="ajustarStock(${p.id}, 1)">+1</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="eliminarProducto(${p.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        showBanner('Error al consultar /api/products/: ' + err.message, false);
+    }
+}
+
+async function ajustarStock(id, delta) {
+    const res = await fetch(`/api/products/${id}/ajustar-stock/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta }),
+    });
+    if (res.ok) {
+        showBanner(`Stock del producto #${id} actualizado en PostgreSQL.`, true);
+        await refreshAll();
+    } else {
+        const err = await res.json();
+        showBanner(JSON.stringify(err), false);
+    }
+}
+
+async function eliminarProducto(id) {
+    const res = await fetch(`/api/products/${id}/`, { method: 'DELETE' });
+    if (res.status === 204) {
+        showBanner(`Producto #${id} eliminado correctamente.`, true);
+        await refreshAll();
+    }
+}
+
+document.getElementById('productForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+        nombre: document.getElementById('prodNombre').value,
+        precio: document.getElementById('prodPrecio').value,
+        stock: parseInt(document.getElementById('prodStock').value, 10),
+        categoria: document.getElementById('prodCategoria').value,
+    };
+    const res = await fetch('/api/products/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (res.status === 201) {
+        showBanner(`Producto "${data.nombre}" creado (HTTP 201) y persistido.`, true);
+        e.target.reset();
+        await refreshAll();
+    } else {
+        showBanner(`Error HTTP ${res.status}: ${JSON.stringify(data)}`, false);
+    }
+});
+
+async function refreshAll() {
+    await Promise.all([fetchHealth(), fetchSummary(), fetchProducts()]);
+}
+
+document.getElementById('btnFiltrar').addEventListener('click', fetchProducts);
+document.getElementById('btnCheckHealth').addEventListener('click', fetchHealth);
+document.getElementById('btnRefreshAll').addEventListener('click', refreshAll);
+
+refreshAll();
+</script>
+{% endblock %}

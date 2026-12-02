@@ -1,0 +1,26 @@
+# Entorno y caché Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables de entorno reales (PROHIBIDO commitear)
+.env
+.env.*
+!.env.example
+
+# Base de datos SQLite local (prohibida en producción)
+db.sqlite3
+*.sqlite3
+
+# Estáticos recolectados y logs
+staticfiles/
+*.log
+
+# Herramientas internas de generación de capturas locales
+capture_browser.py
+generate_evidence.py
+requirements-dev.txt
+_tmp*.png
+

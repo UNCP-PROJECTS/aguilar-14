@@ -1,0 +1,102 @@
+{
+  "info": {
+    "_postman_id": "a14b8e20-0014-4f88-9000-uncpfis2026",
+    "name": "UNCP FIS - Semana 14 Product Service (Docker)",
+    "description": "Colección de pruebas para el microservicio product_service contenedorizado con Docker, Gunicorn y PostgreSQL 15.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check (/health/)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health/",
+          "host": ["{{base_url}}"],
+          "path": ["health", ""]
+        }
+      }
+    },
+    {
+      "name": "2. Listar Productos (GET /api/products/)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/products/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", ""]
+        }
+      }
+    },
+    {
+      "name": "3. Filtrar Productos por Categoría",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/products/?categoria=Redes",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", ""],
+          "query": [{"key": "categoria", "value": "Redes"}]
+        }
+      }
+    },
+    {
+      "name": "4. Crear Producto (POST /api/products/)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Balanceador Nginx Plus Node\",\n  \"precio\": \"1950.00\",\n  \"stock\": 7,\n  \"categoria\": \"Infraestructura\",\n  \"activo\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/products/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", ""]
+        }
+      }
+    },
+    {
+      "name": "5. Resumen SQL Agregado (/api/products/resumen/)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/products/resumen/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", "resumen", ""]
+        }
+      }
+    },
+    {
+      "name": "6. Ajustar Stock Atómico (/api/products/1/ajustar-stock/)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"delta\": 2\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/products/1/ajustar-stock/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "products", "1", "ajustar-stock", ""]
+        }
+      }
+    }
+  ]
+}

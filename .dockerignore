@@ -1,0 +1,29 @@
+# Exclusiones obligatorias para minimizar contexto de build y proteger secretos
+.git/
+.gitignore
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Nunca copiar archivos de entorno reales ni base de datos SQLite al contenedor
+.env
+.env.*
+db.sqlite3
+*.sqlite3
+staticfiles/
+
+# Herramientas de desarrollo local y documentación
+*.log
+_tmp*.png
+generate_evidence.py
+capture_browser.py
+requirements-dev.txt
+postman_collection.json
+README.md
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

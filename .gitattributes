@@ -1,0 +1,2 @@
+# Mantener finales de línea LF en scripts shell de contenedores Linux
+*.sh text eol=lf
